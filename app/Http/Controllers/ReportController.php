@@ -3,11 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use Illuminate\Support\Facades\Auth;
 
 class ReportController extends Controller
 {
     public function index()
     {
+        // Jika role adalah customer, arahkan langsung ke halaman pemesanan tiket pribadinya
+        if (Auth::user()->role === 'customer') {
+            return redirect()->route('bookings.index');
+        }
+
         $totalRevenue = Booking::whereIn('status', ['paid', 'used'])->sum('total_price');
         $totalTickets = Booking::whereIn('status', ['paid', 'used'])->sum('quantity');
         $pendingCount = Booking::where('status', 'pending')->count();
