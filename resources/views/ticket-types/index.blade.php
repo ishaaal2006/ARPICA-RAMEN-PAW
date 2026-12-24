@@ -14,7 +14,7 @@
                 @csrf
                 @method('PUT')
                 <div class="flex justify-between items-center">
-                    <span class="px-3 py-1 rounded-full text-xs font-bold uppercase {{ $ticket->day_category == 'weekend' ? 'bg-amber-500 text-black' : 'bg-gray-200 text-gray-800' }}">
+                    <span class="px-3 py-1 rounded-full text-xs font-bold uppercase {{ $ticket->day_category == 'weekend' ? 'bg-zinc-900 text-white text-black' : 'bg-gray-200 text-gray-800' }}">
                         {{ $ticket->day_category }}
                     </span>
                 </div>
@@ -40,7 +40,7 @@
                     <textarea name="description" rows="2" class="w-full rounded-lg border-gray-300 text-sm">{{ $ticket->description }}</textarea>
                 </div>
 
-                <button type="submit" class="w-full py-2 bg-amber-500 text-black font-semibold rounded-lg text-sm hover:bg-amber-400">
+                <button type="submit" class="w-full py-2 bg-zinc-900 text-white text-black font-semibold rounded-lg text-sm hover:bg-amber-400">
                     Simpan Perubahan
                 </button>
             </form>

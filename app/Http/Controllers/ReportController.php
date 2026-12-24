@@ -29,7 +29,21 @@ class ReportController extends Controller
 
         return response()->streamDownload(function () use ($bookings) {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['Kode Booking', 'Nama Pengunjung', 'Tanggal Kunjungan', 'Jenis Tiket', 'Jumlah', 'Total Harga', 'Status']);
+
+            // Tambahkan BOM UTF-8 agar terbaca rapi di Excel
+            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
+
+            // Gunakan titik koma (;) agar otomatis terpisah ke kolom di Excel Indonesia
+            fputcsv($handle, [
+                'Kode Booking',
+                'Nama Pengunjung',
+                'Tanggal Kunjungan',
+                'Jenis Tiket',
+                'Jumlah',
+                'Total Harga',
+                'Status'
+            ], ';');
+
             foreach ($bookings as $b) {
                 fputcsv($handle, [
                     $b->booking_code,
@@ -39,8 +53,9 @@ class ReportController extends Controller
                     $b->quantity,
                     $b->total_price,
                     $b->status
-                ]);
+                ], ';');
             }
+
             fclose($handle);
         }, $filename);
     }

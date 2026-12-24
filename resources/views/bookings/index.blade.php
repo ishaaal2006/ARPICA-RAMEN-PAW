@@ -1,141 +1,244 @@
 <x-app-layout>
-    <div class="max-w-7xl mx-auto py-8 px-4 space-y-6">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <h1 class="text-2xl font-bold text-gray-800">
-                {{ auth()->user()->role === 'customer' ? 'Tiket Saya & Pemesanan Baru' : 'Validasi Loket & Data Pemesanan Tiket' }}
-            </h1>
+    <div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 space-y-8">
+        <!-- Header -->
+        <div class="flex flex-wrap justify-between items-end gap-4 border-b border-zinc-200 pb-6">
+            <div>
+                <h1 class="text-2xl font-semibold tracking-tight text-zinc-900">
+                    {{ auth()->user()->role === 'customer' ? 'Tiket Saya & Pemesanan Baru' : 'Daftar Pemesanan Tiket' }}
+                </h1>
+                <p class="text-sm text-zinc-500 mt-1">
+                    {{ auth()->user()->role === 'customer'
+                        ? 'Pesan tiket masuk daring. Tarif otomatis: Weekday (Sen–Kam) Rp10.000 | Weekend (Sab–Min) Rp15.000.'
+                        : 'Pantau, cari, dan kelola status pemesanan tiket pengunjung Arpica Ramen.' }}
+                </p>
+            </div>
+            <span class="px-3 py-1 bg-zinc-100 border border-zinc-200 text-zinc-600 text-xs font-medium rounded-md">
+                Tutup setiap hari Jumat
+            </span>
         </div>
 
         @if(session('success'))
-            <div class="p-4 bg-green-100 border border-green-300 text-green-800 rounded-lg text-sm">
+            <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm rounded-md">
                 {{ session('success') }}
             </div>
         @endif
 
-        @if ($errors->any())
-            <div class="p-4 bg-red-100 border border-red-300 text-red-800 rounded-lg text-sm">
-                <ul class="list-disc pl-5">
-                    @foreach ($errors->all() as $error)
+        @if($errors->any())
+            <div class="p-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-md">
+                <ul class="list-disc list-inside space-y-1">
+                    @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
                 </ul>
             </div>
         @endif
 
-        <!-- Form Pemesanan Tiket Baru (Muncul untuk Customer / Owner) -->
-        @if(in_array(auth()->user()->role, ['customer', 'owner']))
-        <form action="{{ route('bookings.store') }}" method="POST" class="bg-white p-6 rounded-xl shadow space-y-4 border-l-4 border-amber-500">
-            @csrf
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between">
-                <h2 class="font-bold text-gray-800">Pesan Tiket Masuk Arpica Ramen</h2>
-                <span class="text-xs text-gray-500">Tarif otomatis: Weekday Rp10.000 | Weekend Rp15.000</span>
-            </div>
-            <div class="grid md:grid-cols-3 gap-4 items-end">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">Tanggal Kunjungan</label>
-                    <input type="date" name="visit_date" min="{{ date('Y-m-d') }}" required class="w-full rounded-lg border-gray-300 text-sm">
+        <!-- Form Pemesanan Baru (Hanya tampil untuk Customer) -->
+        @if(auth()->user()->role === 'customer')
+            <div class="bg-white border border-zinc-200 rounded-md p-6">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-5">
+                    <h2 class="text-sm font-semibold text-zinc-900">Pesan Tiket Masuk Arpica Ramen</h2>
+                    <span class="text-xs text-zinc-500">Weekday Rp10.000 &middot; Weekend Rp15.000 &middot; Jumat Tutup</span>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1">Jumlah Pengunjung (Orang)</label>
-                    <input type="number" name="quantity" value="1" min="1" max="50" required class="w-full rounded-lg border-gray-300 text-sm">
-                </div>
-                <button type="submit" class="w-full py-2.5 px-4 bg-amber-500 text-black font-semibold rounded-lg text-sm hover:bg-amber-400">
-                    Pesan Tiket Sekarang
-                </button>
+
+                <form action="{{ route('bookings.store') }}" method="POST" class="grid md:grid-cols-3 gap-4 items-start text-sm">
+                    @csrf
+                    <div>
+                        <label for="visit_date" class="block text-xs font-medium uppercase tracking-wider text-zinc-500 mb-1.5">
+                            Tanggal Kunjungan
+                        </label>
+                        <input type="date" id="visit_date" name="visit_date"
+                            value="{{ old('visit_date') }}"
+                            min="{{ date('Y-m-d') }}"
+                            required
+                            class="w-full h-10 rounded-md border-zinc-300 text-sm focus:border-zinc-900 focus:ring-zinc-900">
+                        <p id="friday-warning" class="hidden text-xs text-red-600 mt-1">
+                            Maaf, Arpica Ramen tutup setiap hari Jumat. Silakan pilih tanggal lain.
+                        </p>
+                        @error('visit_date')
+                            <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="quantity" class="block text-xs font-medium uppercase tracking-wider text-zinc-500 mb-1.5">
+                            Jumlah Pengunjung (Orang)
+                        </label>
+                        <input type="number" id="quantity" name="quantity"
+                            value="{{ old('quantity', 1) }}"
+                            min="1" max="50" required
+                            class="w-full h-10 rounded-md border-zinc-300 text-sm focus:border-zinc-900 focus:ring-zinc-900">
+                        <p id="price-estimate" class="text-xs text-zinc-500 mt-1">
+                            Pilih tanggal untuk melihat estimasi total.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="hidden md:block text-xs font-medium uppercase tracking-wider mb-1.5 invisible" aria-hidden="true">
+                            Aksi
+                        </label>
+                        <button type="submit" id="submit-booking"
+                            class="w-full h-10 px-5 bg-zinc-900 text-white font-medium rounded-md hover:bg-zinc-800 transition flex items-center justify-center">
+                            Pesan Tiket Sekarang
+                        </button>
+                    </div>
+                </form>
             </div>
-        </form>
         @endif
 
-        <!-- Kotak Pencarian & Filter Status -->
-        <form method="GET" action="{{ route('bookings.index') }}" class="bg-white p-4 rounded-xl shadow flex flex-col md:flex-row gap-3">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari kode booking (mis. ARP-...) atau nama pelanggan..." class="flex-1 rounded-lg border-gray-300 text-sm">
-            <select name="status" class="rounded-lg border-gray-300 text-sm">
-                <option value="">-- Semua Status --</option>
-                <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending (Belum Bayar)</option>
-                <option value="paid" {{ request('status') == 'paid' ? 'selected' : '' }}>Paid (Siap Check-in)</option>
-                <option value="used" {{ request('status') == 'used' ? 'selected' : '' }}>Used (Sudah Masuk)</option>
-                <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Cancelled (Dibatalkan)</option>
-            </select>
-            <button type="submit" class="px-5 py-2 bg-gray-800 text-white rounded-lg text-sm font-semibold hover:bg-gray-700">
-                Cari / Filter
-            </button>
-            @if(request('search') || request('status'))
-                <a href="{{ route('bookings.index') }}" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm text-center">Reset</a>
-            @endif
-        </form>
+        <!-- Filter & Pencarian -->
+        <div class="bg-white border border-zinc-200 rounded-md p-4">
+            <form action="{{ route('bookings.index') }}" method="GET" class="flex flex-col sm:flex-row gap-3 text-sm">
+                <input type="text" name="search" value="{{ request('search') }}"
+                    placeholder="Cari kode booking (mis. ARP-...) atau nama pelanggan..."
+                    class="flex-1 rounded-md border-zinc-300 text-sm focus:border-zinc-900 focus:ring-zinc-900">
 
-        <!-- Tabel Daftar E-Ticket -->
-        <div class="bg-white rounded-xl shadow overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-                <thead class="bg-gray-100 text-gray-700">
-                    <tr>
-                        <th class="p-4">Kode Booking</th>
-                        <th class="p-4">Pengunjung</th>
-                        <th class="p-4">Tanggal Kunjungan</th>
-                        <th class="p-4">Kategori & Qty</th>
-                        <th class="p-4">Total Bayar</th>
-                        <th class="p-4">Status</th>
-                        @if(in_array(auth()->user()->role, ['staff', 'owner']))
-                            <th class="p-4">Validasi Loket</th>
-                        @endif
-                    </tr>
-                </thead>
-                <tbody class="divide-y">
-                    @forelse($bookings as $booking)
-                    <tr class="hover:bg-gray-50">
-                        <td class="p-4 font-mono font-bold text-amber-600">{{ $booking->booking_code }}</td>
-                        <td class="p-4">
-                            <div class="font-semibold">{{ $booking->user->name ?? '-' }}</div>
-                            <div class="text-xs text-gray-500">{{ $booking->user->phone ?? $booking->user->email ?? '' }}</div>
-                        </td>
-                        <td class="p-4">{{ \Carbon\Carbon::parse($booking->visit_date)->format('d M Y') }}</td>
-                        <td class="p-4">
-                            <span class="capitalize">{{ $booking->ticketType->day_category ?? '-' }}</span>
-                            ({{ $booking->quantity }} tiket)
-                        </td>
-                        <td class="p-4 font-semibold">Rp {{ number_format($booking->total_price, 0, ',', '.') }}</td>
-                        <td class="p-4">
-                            @php
-                                $badge = match($booking->status) {
-                                    'pending' => 'bg-yellow-100 text-yellow-800',
-                                    'paid' => 'bg-blue-100 text-blue-800',
-                                    'used' => 'bg-green-100 text-green-800',
-                                    'cancelled' => 'bg-red-100 text-red-800',
-                                    default => 'bg-gray-100 text-gray-800',
-                                };
-                            @endphp
-                            <span class="px-2.5 py-1 rounded-full text-xs font-bold uppercase {{ $badge }}">
-                                {{ $booking->status }}
-                            </span>
-                        </td>
+                <select name="status"
+                    class="sm:w-48 rounded-md border-zinc-300 text-sm focus:border-zinc-900 focus:ring-zinc-900">
+                    <option value="">-- Semua Status --</option>
+                    <option value="PENDING" {{ request('status') === 'PENDING' ? 'selected' : '' }}>PENDING</option>
+                    <option value="PAID" {{ request('status') === 'PAID' ? 'selected' : '' }}>PAID</option>
+                    <option value="CANCELLED" {{ request('status') === 'CANCELLED' ? 'selected' : '' }}>CANCELLED</option>
+                </select>
 
-                        @if(in_array(auth()->user()->role, ['staff', 'owner']))
-                        <td class="p-4">
-                            <form action="{{ route('bookings.update-status', $booking) }}" method="POST" class="flex items-center gap-2">
-                                @csrf
-                                @method('PATCH')
-                                <select name="status" class="rounded-lg border-gray-300 text-xs py-1">
-                                    <option value="pending" {{ $booking->status == 'pending' ? 'selected' : '' }}>Pending</option>
-                                    <option value="paid" {{ $booking->status == 'paid' ? 'selected' : '' }}>Paid (Lunas)</option>
-                                    <option value="used" {{ $booking->status == 'used' ? 'selected' : '' }}>Used (Check-in)</option>
-                                    <option value="cancelled" {{ $booking->status == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
-                                </select>
-                                <button type="submit" class="px-3 py-1 bg-amber-500 text-black font-semibold rounded-lg text-xs hover:bg-amber-400">
-                                    Update
-                                </button>
-                            </form>
-                        </td>
-                        @endif
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="7" class="p-6 text-center text-gray-500">Belum ada data pemesanan tiket.</td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                <button type="submit"
+                    class="px-5 py-2 bg-zinc-900 text-white font-medium rounded-md hover:bg-zinc-800 transition whitespace-nowrap">
+                    Cari / Filter
+                </button>
+            </form>
         </div>
 
-        {{ $bookings->links() }}
+        <!-- Tabel Daftar Pemesanan -->
+        <div class="bg-white border border-zinc-200 rounded-md overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-zinc-50 border-b border-zinc-200 text-xs uppercase tracking-wider text-zinc-500">
+                            <th class="px-6 py-3 font-medium">Kode Booking</th>
+                            <th class="px-6 py-3 font-medium">Pengunjung</th>
+                            <th class="px-6 py-3 font-medium">Tanggal Kunjungan</th>
+                            <th class="px-6 py-3 font-medium">Kategori & Qty</th>
+                            <th class="px-6 py-3 font-medium">Total Bayar</th>
+                            <th class="px-6 py-3 font-medium">Status</th>
+                            @if(auth()->user()->role === 'staff')                                
+                            <th class="px-6 py-3 font-medium text-right">Aksi</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-200">
+                        @forelse($bookings as $booking)
+                            @php
+                                $statusClasses = match(strtoupper($booking->status)) {
+                                    'PAID' => 'bg-zinc-900 text-white border-zinc-900',
+                                    'CANCELLED' => 'bg-red-50 text-red-700 border-red-200',
+                                    default => 'bg-zinc-100 text-zinc-700 border-zinc-200',
+                                };
+                                $isWeekend = \Carbon\Carbon::parse($booking->visit_date)->isWeekend();
+                            @endphp
+                            <tr class="hover:bg-zinc-50/70">
+                                <td class="px-6 py-4 font-mono text-xs font-semibold text-zinc-900 whitespace-nowrap">
+                                    {{ $booking->booking_code }}
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="font-medium text-zinc-900">{{ $booking->user->name ?? '-' }}</div>
+                                    <div class="text-xs text-zinc-500">{{ $booking->user->email ?? '' }}</div>
+                                </td>
+                                <td class="px-6 py-4 text-zinc-700 whitespace-nowrap">
+                                    {{ \Carbon\Carbon::parse($booking->visit_date)->format('d M Y') }}
+                                </td>
+                                <td class="px-6 py-4 text-zinc-700 whitespace-nowrap">
+                                    {{ $isWeekend ? 'Weekend' : 'Weekday' }} ({{ $booking->quantity }} tiket)
+                                </td>
+                                <td class="px-6 py-4 font-semibold text-zinc-900 whitespace-nowrap">
+                                    Rp {{ number_format($booking->total_price, 0, ',', '.') }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide rounded border {{ $statusClasses }}">
+                                        {{ strtoupper($booking->status) }}
+                                    </span>
+                                </td>
+                                @if(auth()->user()->role === 'staff')
+                                <td class="px-6 py-4 text-right whitespace-nowrap">
+                                        <form action="{{ route('bookings.update-status', $booking) }}" method="POST" class="inline-flex items-center gap-2">
+                                            @csrf
+                                            @method('PATCH')
+                                            <select name="status" onchange="this.form.submit()"
+                                                class="rounded-md border-zinc-300 text-xs py-1 focus:border-zinc-900 focus:ring-zinc-900">
+                                                <option value="PENDING" {{ strtoupper($booking->status) === 'PENDING' ? 'selected' : '' }}>PENDING</option>
+                                                <option value="PAID" {{ strtoupper($booking->status) === 'PAID' ? 'selected' : '' }}>PAID</option>
+                                                <option value="CANCELLED" {{ strtoupper($booking->status) === 'CANCELLED' ? 'selected' : '' }}>CANCELLED</option>
+                                            </select>
+                                        </form>
+                                    </td>
+                                @endif
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="{{ in_array(auth()->user()->role, ['staff']) ? 7 : 6 }}" class="px-6 py-8 text-center text-sm text-zinc-500">
+                                    Belum ada data pemesanan tiket.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if($bookings->hasPages())
+                <div class="px-6 py-4 border-t border-zinc-200">
+                    {{ $bookings->links() }}
+                </div>
+            @endif
+        </div>
     </div>
+
+    <!-- Script Validasi Libur Hari Jumat & Estimasi Harga (Khusus Customer) -->
+    @if(auth()->user()->role === 'customer')
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const dateInput = document.getElementById('visit_date');
+                const qtyInput = document.getElementById('quantity');
+                const warningEl = document.getElementById('friday-warning');
+                const estimateEl = document.getElementById('price-estimate');
+                const submitBtn = document.getElementById('submit-booking');
+
+                function formatRupiah(number) {
+                    return 'Rp ' + number.toLocaleString('id-ID');
+                }
+
+                function updateValidationAndEstimate() {
+                    if (!dateInput.value) {
+                        warningEl.classList.add('hidden');
+                        estimateEl.textContent = 'Pilih tanggal untuk melihat estimasi total.';
+                        submitBtn.disabled = false;
+                        return;
+                    }
+
+                    const selectedDate = new Date(dateInput.value + 'T00:00:00');
+                    const day = selectedDate.getDay(); // 0=Minggu, 1=Senin, ..., 5=Jumat, 6=Sabtu
+                    const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+
+                    if (day === 5) {
+                        warningEl.classList.remove('hidden');
+                        estimateEl.textContent = 'Hari Jumat libur operasional.';
+                        dateInput.value = '';
+                        alert('Maaf, Arpica Ramen tutup setiap hari Jumat. Silakan pilih tanggal lain.');
+                        return;
+                    }
+
+                    warningEl.classList.add('hidden');
+                    submitBtn.disabled = false;
+
+                    const isWeekend = (day === 0 || day === 6);
+                    const unitPrice = isWeekend ? 15000 : 10000;
+                    const label = isWeekend ? 'Weekend' : 'Weekday';
+                    const total = unitPrice * qty;
+
+                    estimateEl.textContent = `Estimasi (${label}): ${formatRupiah(total)}`;
+                }
+
+                dateInput.addEventListener('change', updateValidationAndEstimate);
+                qtyInput.addEventListener('input', updateValidationAndEstimate);
+            });
+        </script>
+    @endif
 </x-app-layout>

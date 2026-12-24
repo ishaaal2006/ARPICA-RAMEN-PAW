@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder {
         User::create(['name' => 'Staf Loket', 'email' => 'staf@arpicaramen.id', 'password' => Hash::make('password123'), 'role' => 'staff', 'phone' => '08120000002']);
         User::create(['name' => 'Pelanggan Demo', 'email' => 'pelanggan@arpicaramen.id', 'password' => Hash::make('password123'), 'role' => 'customer', 'phone' => '08120000003']);
 
-        TicketType::create(['name' => 'Tiket Masuk Weekday', 'day_category' => 'weekday', 'price' => 10000, 'daily_quota' => 300, 'description' => 'Berlaku Senin–Jumat. Akses masuk area wisata & Caffee.']);
+        TicketType::create(['name' => 'Tiket Masuk Weekday', 'day_category' => 'weekday', 'price' => 10000, 'daily_quota' => 300, 'description' => 'Berlaku Senin–Kamis (Jumat Tutup). Akses masuk area wisata & Caffee.']);
         TicketType::create(['name' => 'Tiket Masuk Weekend', 'day_category' => 'weekend', 'price' => 15000, 'daily_quota' => 500, 'description' => 'Berlaku Sabtu–Minggu & Libur. Akses penuh wahana & hiburan.']);
 
         $facilities = [
